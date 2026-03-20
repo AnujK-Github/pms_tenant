@@ -1,0 +1,396 @@
+syntax = "proto3";
+
+option csharp_namespace = "PowerMonitor.Grpc";
+
+package powermonitor;
+
+// Main service for power monitoring operations
+service PowerMonitor {
+    // Device operations
+    rpc GetStatus (Empty) returns (StatusResponse);
+    rpc GetVersion (Empty) returns (VersionResponse);
+    rpc SendPowerReading (PowerReadingRequest) returns (PowerReadingResponse);
+    rpc GetDeviceInfo (DeviceInfoRequest) returns (DeviceInfoResponse);
+    rpc GetDeviceHistory (DeviceHistoryRequest) returns (DeviceHistoryResponse);
+    
+    // Alert operations
+    rpc GetActiveAlerts (Empty) returns (AlertListResponse);
+    rpc AcknowledgeAlert (AcknowledgeAlertRequest) returns (AcknowledgeAlertResponse);
+    
+    // Command operations
+    rpc SendCommand (CommandRequest) returns (CommandResponse);
+    rpc GetCommandStatus (CommandStatusRequest) returns (CommandStatusResponse);
+}
+
+// Tenant management service (admin only)
+service TenantManagement {
+    rpc GetCurrentTenant (Empty) returns (TenantResponse);
+    rpc GetTenantById (TenantByIdRequest) returns (TenantResponse);
+    rpc GetAllTenants (Empty) returns (TenantListResponse);
+    rpc CreateTenant (CreateTenantRequest) returns (TenantResponse);
+    rpc UpdateTenant (UpdateTenantRequest) returns (TenantResponse);
+    rpc DeactivateTenant (TenantByIdRequest) returns (TenantActionResponse);
+}
+
+// Device management service
+service DeviceManagement {
+    rpc RegisterDevice (RegisterDeviceRequest) returns (DeviceResponse);
+    rpc GetDevice (DeviceByIdRequest) returns (DeviceDetailsResponse);
+    rpc GetTenantDevices (Empty) returns (DeviceListResponse);
+    rpc UpdateDevice (UpdateDeviceRequest) returns (DeviceResponse);
+    rpc DeleteDevice (DeviceByIdRequest) returns (DeviceActionResponse);
+    rpc CalibrateDevice (CalibrateDeviceRequest) returns (DeviceActionResponse);
+}
+
+service Authentication {
+    // Human user login with tenant context
+    rpc TenantLogin (TenantLoginRequest) returns (AuthResponse);
+    
+    // Device login with API key
+    rpc DeviceLogin (DeviceLoginRequest) returns (AuthResponse);
+    
+    // Refresh an expired token
+    rpc RefreshToken (RefreshTokenRequest) returns (AuthResponse);
+    
+    // Validate a token (useful for internal services)
+    rpc ValidateToken (ValidateTokenRequest) returns (ValidateTokenResponse);
+    
+    // Logout (invalidate token)
+    rpc Logout (LogoutRequest) returns (LogoutResponse);
+}
+
+// Message definitions
+message Empty {}
+
+// Tenant messages
+message TenantResponse {
+    string id = 1;
+    string identifier = 2;
+    string name = 3;
+    string subscription_tier = 4;
+    int32 max_devices = 5;
+    int32 current_device_count = 6;
+    bool can_add_device = 7;
+    string contact_email = 8;
+    bool enable_whats_app_alerts = 9;
+    bool enable_email_alerts = 10;
+    bool is_active = 11;
+    string created_at = 12;
+}
+
+message TenantListResponse {
+    repeated TenantResponse tenants = 1;
+    int32 total_count = 2;
+}
+
+message TenantByIdRequest {
+    string id = 1;
+}
+
+message CreateTenantRequest {
+    string identifier = 1;
+    string name = 2;
+    string subscription_tier = 3;
+    string contact_email = 4;
+    bool enable_whats_app_alerts = 5;
+    bool enable_email_alerts = 6;
+}
+
+message UpdateTenantRequest {
+    string id = 1;
+    string name = 2;
+    string subscription_tier = 3;
+    string contact_email = 4;
+    bool enable_whats_app_alerts = 5;
+    bool enable_email_alerts = 6;
+}
+
+message TenantActionResponse {
+    bool success = 1;
+    string message = 2;
+}
+
+// Device messages
+message DeviceResponse {
+    bool success = 1;
+    string message = 2;
+    string device_id = 3;
+    string api_key = 4;
+    string id = 5;
+}
+
+message DeviceDetailsResponse {
+    string id = 1;
+    string device_id = 2;
+    string device_type = 3;
+    string firmware_version = 4;
+    string location = 5;
+    string description = 6;
+    string status = 7;
+    string last_seen = 8;
+    string last_ip_address = 9;
+    float battery_full_voltage = 10;
+    float battery_empty_voltage = 11;
+    bool is_muted = 12;
+    string tenant_id = 13;
+    string tenant_name = 14;
+    
+    // Current status
+    float current_battery_voltage = 15;
+    int32 battery_percentage = 16;
+    float current_temperature = 17;
+    bool is_charging = 18;
+}
+
+message DeviceSummaryResponse {
+    string id = 1;
+    string device_id = 2;
+    string device_type = 3;
+    string location = 4;
+    string status = 5;
+    string last_seen = 6;
+}
+
+message DeviceListResponse {
+    repeated DeviceSummaryResponse devices = 1;
+    int32 total_count = 2;
+}
+
+message DeviceByIdRequest {
+    string id = 1;
+}
+
+message RegisterDeviceRequest {
+    string device_id = 1;
+    string device_type = 2;
+    string firmware_version = 3;
+    string location = 4;
+    string description = 5;
+}
+
+message UpdateDeviceRequest {
+    string id = 1;
+    string location = 2;
+    string description = 3;
+    string firmware_version = 4;
+    float battery_full_voltage = 5;
+    float battery_empty_voltage = 6;
+    bool is_muted = 7;
+}
+
+message CalibrateDeviceRequest {
+    string device_id = 1;
+    float battery_full_voltage = 2;
+    float battery_empty_voltage = 3;
+}
+
+message DeviceActionResponse {
+    bool success = 1;
+    string message = 2;
+}
+
+// Power reading messages
+message PowerReadingRequest {
+    string device_id = 1;
+    float battery_voltage = 2;
+    float power_consumption = 3;
+    float input_voltage = 4;
+    float output_voltage = 5;
+    float load_current = 6;
+    float temperature = 7;
+    int32 battery_percentage = 8;
+    bool is_charging = 9;
+}
+
+message PowerReadingResponse {
+    bool success = 1;
+    string message = 2;
+    int64 timestamp = 3;
+}
+
+message StatusResponse {
+    string status = 1;
+    float battery_voltage = 2;
+    float power_consumption = 3;
+    bool is_charging = 4;
+    int32 device_count = 5;
+    int32 online_devices = 6;
+    string tenant_id = 7;
+    string tenant_name = 8;
+    int32 max_devices = 9;
+    bool can_add_device = 10;
+}
+
+message VersionResponse{
+    float firmware_version = 1;
+    string api_version = 2;
+    int64 server_time = 3;
+}
+
+message DeviceInfoRequest {
+    string device_id = 1;
+}
+
+message DeviceInfoResponse {
+    DeviceDetailsResponse device = 1;
+    DeviceStats stats = 2;
+}
+
+message DeviceStats {
+    float average_power = 1;
+    float min_battery = 2;
+    float max_battery = 3;
+    float average_temperature = 4;
+    int32 total_readings = 5;
+    int32 outage_count = 6;
+}
+
+message DeviceHistoryRequest {
+    string device_id = 1;
+    int64 from_timestamp = 2;
+    int64 to_timestamp = 3;
+    int32 limit = 4;
+}
+
+message DeviceHistoryResponse {
+    repeated PowerReadingInfo readings = 1;
+    int32 total_count = 2;
+}
+
+message PowerReadingInfo {
+    string id = 1;
+    string device_id = 2;
+    int64 timestamp = 3;
+    float battery_voltage = 4;
+    float power_consumption = 5;
+    float temperature = 6;
+    int32 battery_percentage = 7;
+    bool is_charging = 8;
+}
+
+// Alert messages
+message AlertResponse {
+    string id = 1;
+    string device_id = 2;
+    string device_name = 3;
+    string alert_type = 4;
+    string message = 5;
+    string severity = 6;
+    string status = 7;
+    int64 triggered_at = 8;
+    float trigger_value = 9;
+    float threshold_value = 10;
+}
+
+message AlertListResponse {
+    repeated AlertResponse alerts = 1;
+    int32 total_count = 2;
+}
+
+message AcknowledgeAlertRequest {
+    string alert_id = 1;
+}
+
+message AcknowledgeAlertResponse {
+    bool success = 1;
+    string message = 2;
+}
+
+// Command messages
+message CommandRequest {
+    string device_id = 1;
+    string command_type = 2;
+    string parameters = 3;
+}
+
+message CommandResponse {
+    bool success = 1;
+    string message = 2;
+    string command_id = 3;
+    string status = 4;
+}
+
+message CommandStatusRequest {
+    string command_id = 1;
+}
+
+message CommandStatusResponse {
+    string command_id = 1;
+    string status = 2;
+    string result = 3;
+    int64 executed_at = 4;
+}
+
+message TenantLoginRequest {
+    string tenant_domain = 1;      // e.g., "company1" or "company1.com"
+    string username = 2;            // User's email or username
+    string password = 3;            // User's password
+}
+
+// Request for device login (ESP32, etc.)
+message DeviceLoginRequest {
+    string tenant_id = 1;            // Tenant ID
+    string device_id = 2;            // Device hardware ID
+    string api_key = 3;              // Device API key
+    string firmware_version = 4;      // Optional: current firmware version
+}
+
+// Request to refresh an expired token
+message RefreshTokenRequest {
+    string refresh_token = 1;        // Refresh token from previous login
+}
+
+// Request to validate a token
+message ValidateTokenRequest {
+    string token = 1;                // JWT token to validate
+}
+
+// Response for successful authentication
+message AuthResponse {
+    string access_token = 1;         // JWT access token
+    string refresh_token = 2;        // Refresh token (optional)
+    int32 expires_in = 3;             // Token expiry in seconds
+    string token_type = 4;            // Usually "Bearer"
+    string tenant_id = 5;             // Resolved tenant ID
+    string tenant_identifier = 6;     // Tenant identifier
+    repeated string permissions = 7;  // User permissions/roles
+    UserInfo user_info = 8;           // Basic user information
+}
+
+// Response for token validation
+message ValidateTokenResponse {
+    bool is_valid = 1;                // Whether token is valid
+    string user_id = 2;               // User ID from token
+    string tenant_id = 3;              // Tenant ID from token
+    int64 expires_at = 4;              // Token expiration timestamp
+    repeated string permissions = 5;   // User permissions
+}
+
+// Request for logout
+message LogoutRequest {
+    string access_token = 1;          // Token to invalidate
+}
+
+// Response for logout
+message LogoutResponse {
+    bool success = 1;
+    string message = 2;
+}
+
+// User information
+message UserInfo {
+    string id = 1;
+    string username = 2;
+    string email = 3;
+    string first_name = 4;
+    string last_name = 5;
+    string user_type = 6;              // "human" or "device"
+    repeated string roles = 7;
+}
+
+// Error response for authentication failures
+message AuthErrorResponse {
+    int32 error_code = 1;
+    string message = 2;
+    string details = 3;
+}
